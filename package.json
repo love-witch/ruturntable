@@ -1,0 +1,21 @@
+{
+  "name": "bunyang-yield-calc",
+  "version": "1.0.0",
+  "private": true,
+  "description": "분양 투자수익률·대출가능액 계산기 (웹, PWA, 안드로이드 앱)",
+  "scripts": {
+    "serve": "npx --yes serve .",
+    "copy-web": "mkdir -p www && cp -r index.html manifest.webmanifest sw.js icons www/",
+    "android:init": "npm run copy-web && npx cap add android && npx capacitor-assets generate --android",
+    "android:sync": "npm run copy-web && npx cap sync android",
+    "android:open": "npx cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.2.0"
+  }
+}

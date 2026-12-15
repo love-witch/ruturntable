@@ -1,1 +1,511 @@
-zzzzz
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>분양 투자수익률 계산기</title>
+<meta name="claude:search" content="분양 부동산 투자수익률 계산기. 아파트, 오피스텔, 상가, 지식산업센터 등의 분양가, 미분양 할인, 대출, 보증금, 월세를 넣어 실투자금과 수익률, 월 순수익을 계산합니다. 소득과 기존대출로 스트레스 DSR 기준 대출가능액을 추정하고 분석을 제목과 닉네임, 저장일과 함께 보관합니다.">
+<meta name="theme-color" content="#1240e0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#0b0d14,#e8ecf8);--mute:light-dark(#5a6275,#9aa3ba);--zone:light-dark(#eef2ff,#131a30);--line:light-dark(#d5dcf0,#25304f);--co:#1240e0;--co2:light-dark(#1240e0,#7d9bff);--pos:light-dark(#0a7a3d,#4fd18b);--neg:light-dark(#c4262e,#ff7a80);--card:light-dark(#fff,#0f1426)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.num,h1,.big{font-family:"Space Grotesk","Noto Sans KR",sans-serif}
+header{background:var(--co);color:#fff}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+header{padding-top:env(safe-area-inset-top)}
+header .wrap{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 24px;padding-top:22px;padding-bottom:0}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.05;margin:0 0 4px;font-weight:600}
+header p{margin:0 0 14px;opacity:.85;font-size:14px}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav a{color:#fff;text-decoration:none;padding:12px 16px;border-radius:10px 10px 0 0;font-weight:500;font-size:15px;opacity:.8}
+nav a[aria-current]{background:var(--bg);color:var(--co2);opacity:1}
+main .wrap{padding-top:20px;padding-bottom:48px}
+section[data-view]{display:none}section[data-view].on{display:block}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+fieldset{border:1px solid var(--line);border-radius:12px;padding:14px 16px 16px;margin:0 0 16px;background:var(--card)}
+legend{font-weight:700;padding:0 6px;font-size:15px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 14px}
+label{display:block;font-size:13px;color:var(--mute);font-weight:500}
+input,select{display:block;width:100%;margin-top:4px;font:16px "Noto Sans KR",sans-serif;padding:10px 11px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+input:focus-visible,select:focus-visible,button:focus-visible,nav a:focus-visible{outline:3px solid #ff9f1c;outline-offset:1px}
+.hint{font-size:13px;color:var(--mute);margin-top:3px;min-height:1em}
+.chk{display:flex;align-items:center;gap:8px;min-height:44px;color:var(--ink);font-size:14px}
+.chk input{width:20px;height:20px;min-height:0;margin:0}
+button{font:500 15px "Noto Sans KR",sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--co2);background:transparent;color:var(--co2);cursor:pointer}
+button.pri{background:var(--co);border-color:var(--co);color:#fff}
+button.sm{min-height:36px;padding:0 10px;font-size:13px}
+button.del{border-color:var(--neg);color:var(--neg)}
+.res{position:sticky;top:12px}
+@media(max-width:900px){.res{position:static}}
+.panel{background:var(--zone);border-radius:14px;padding:18px}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kpi{background:var(--card);border-radius:10px;padding:12px 14px}
+.kpi b{display:block;font-size:13px;color:var(--mute);font-weight:500}
+.big{font-size:clamp(26px,3.6vw,36px);font-weight:600;line-height:1.1}
+.kpi.hero{grid-column:1/-1;background:var(--co);color:#fff}
+.kpi.hero b{color:#dfe6ff}.kpi.hero .big{font-size:clamp(40px,6vw,56px)}
+.kpi small{display:block;font-size:13px;color:var(--mute);margin-top:2px}
+.kpi.hero small{color:#dfe6ff}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}
+td.n,th.n{text-align:right;font-family:"Space Grotesk","Noto Sans KR",sans-serif;white-space:nowrap}
+tr.tot td{font-weight:700;border-bottom:0}
+h2{font-size:18px;margin:18px 0 8px}
+h2:first-child{margin-top:0}
+.bars{display:grid;gap:6px}
+.bar{display:grid;grid-template-columns:72px minmax(0,1fr) 64px;gap:8px;align-items:center;font-size:13px}
+.bar i{display:block;height:16px;border-radius:4px;background:var(--co2)}
+.bar.cur i{background:#ff9f1c}
+.bar span:last-child{text-align:right;font-family:"Space Grotesk",sans-serif}
+.note{font-size:13px;color:var(--mute);line-height:1.6}
+.warn{border-left:4px solid #ff9f1c;background:var(--zone);padding:10px 12px;border-radius:6px;font-size:14px;margin:10px 0}
+.pos{color:var(--pos)}.neg{color:var(--neg)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.debt{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr)) 44px;gap:8px;align-items:end;margin-bottom:8px}
+@media(max-width:600px){.debt{grid-template-columns:repeat(2,minmax(0,1fr))}.debt>:first-child{grid-column:1/-1}}
+.debt button{min-height:44px;padding:0;color:var(--neg);border-color:var(--line)}
+.list{display:grid;gap:10px}
+.item{border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center;background:var(--card)}
+.item h3{margin:0;font-size:17px}
+.meta{font-size:13px;color:var(--mute)}
+.item .stats{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;margin-top:4px}
+.item .stats b{font-family:"Space Grotesk",sans-serif}
+@media(max-width:600px){.item{grid-template-columns:minmax(0,1fr)}}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--zone);color:var(--co2);margin-right:4px;font-weight:500}
+dialog{border:0;border-radius:14px;padding:20px;max-width:420px;width:calc(100% - 32px);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#0008}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+details{margin-top:16px}summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:center}
+ul.as{margin:6px 0;padding-left:18px;font-size:14px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div><h1>분양 투자수익률 계산기</h1><p>분양가와 대출, 임대 조건으로 실투자금과 수익률을 보고, 투자자별 대출가능액까지 확인합니다.</p></div>
+<nav id="nav"><a href="#yield">수익률 분석</a><a href="#loan">대출가능액</a><a href="#saved">저장 목록 <span id="cnt"></span></a></nav>
+</div></header>
+<main><div class="wrap">
+
+<section data-view="yield">
+<div class="grid">
+<div>
+<fieldset><legend>물건 정보</legend>
+<div class="row">
+<label>분석 제목<input id="title" placeholder="예: 강서 지식산업센터 A동 1203호"></label>
+<label>상담사 닉네임<input id="nick" placeholder="예: 라우디"></label>
+</div>
+<div class="row" style="margin-top:10px">
+<label>물건 유형<select id="p_type"></select></label>
+<label>분양 구분<select id="p_kind"><option value="new">신규 분양</option><option value="disc">미분양 할인</option></select></label>
+</div>
+<div class="row" style="margin-top:10px">
+<label>분양가 (만원)<input id="p_price" class="money" inputmode="numeric"><div class="hint" data-for="p_price"></div></label>
+<label class="dz">할인율 (%)<input id="p_drate" inputmode="decimal"></label>
+<label class="dz">할인금액 (만원)<input id="p_damt" class="money" inputmode="numeric"><div class="hint" data-for="p_damt"></div></label>
+</div>
+<div class="hint" id="buyhint" style="margin-top:8px;font-size:14px"></div>
+</fieldset>
+
+<fieldset><legend>취득 비용</legend>
+<div class="row hz">
+<label>취득 후 보유 주택 수<select id="p_houses"><option value="1">1주택</option><option value="2">2주택</option><option value="3">3주택 이상</option></select></label>
+<label>조정대상지역 여부<select id="p_reg"><option value="0">비조정지역</option><option value="1">조정대상지역</option></select></label>
+<label class="chk"><input type="checkbox" id="p_85">전용 85㎡ 초과</label>
+</div>
+<div class="row" style="margin-top:10px">
+<label>취득세 합계 세율 (%)<input id="p_tax" inputmode="decimal"><div class="hint" id="taxhint"></div></label>
+<label>기타 취득비용 (만원)<input id="p_cost" class="money" inputmode="numeric"><div class="hint">법무사, 중개, 옵션 등</div></label>
+</div>
+<button class="sm" id="taxauto" type="button" style="margin-top:6px">세율 자동 계산으로 되돌리기</button>
+</fieldset>
+
+<fieldset><legend>대출</legend>
+<div class="row">
+<label>대출 비율 (매입가 대비 %)<input id="l_ratio" inputmode="decimal"></label>
+<label>대출금액 (만원)<input id="l_amt" class="money" inputmode="numeric"><div class="hint" data-for="l_amt"></div></label>
+<label>대출 금리 (연 %)<input id="l_rate" inputmode="decimal"></label>
+</div>
+<div class="row" style="margin-top:10px">
+<label>상환 방식<select id="l_method"><option value="int">만기일시 (이자만 납부)</option><option value="amort">원리금균등 분할상환</option></select></label>
+<label>대출 기간 (년)<input id="l_years" inputmode="numeric"></label>
+</div>
+</fieldset>
+
+<fieldset><legend>임대 조건</legend>
+<div class="row">
+<label>보증금 (만원)<input id="r_dep" class="money" inputmode="numeric"><div class="hint" data-for="r_dep"></div></label>
+<label>월세 (만원)<input id="r_rent" class="money" inputmode="numeric"></label>
+<label>공실률 (%)<input id="r_vac" inputmode="decimal"><div class="hint">1년 중 비는 기간 비율</div></label>
+</div>
+<div class="row" style="margin-top:10px">
+<label>월 소유자 부담 비용 (만원)<input id="r_mgmt" class="money" inputmode="numeric"><div class="hint">공실 관리비, 수선, 위탁수수료</div></label>
+<label>연 보유세 등 (만원)<input id="r_hold" class="money" inputmode="numeric"><div class="hint">재산세, 보험 등</div></label>
+</div>
+</fieldset>
+</div>
+
+<div class="res"><div class="panel">
+<div class="kpis">
+<div class="kpi hero"><b>연 투자수익률 (실투자금 대비)</b><div class="big num" id="k_yield">-</div><small id="k_yield2"></small></div>
+<div class="kpi"><b>실투자금</b><div class="big num" id="k_inv">-</div><small id="k_inv2"></small></div>
+<div class="kpi"><b>월 순수익</b><div class="big num" id="k_mon">-</div><small id="k_mon2"></small></div>
+<div class="kpi"><b>표면 임대수익률</b><div class="big num" id="k_gross">-</div><small>연 월세 ÷ (매입가 − 보증금)</small></div>
+<div class="kpi"><b>무대출 수익률</b><div class="big num" id="k_cap">-</div><small>대출 없이 샀을 때</small></div>
+</div>
+<div id="discbox"></div>
+<h2>실투자금 계산</h2>
+<table><tbody id="t_inv"></tbody></table>
+<h2>연간 손익</h2>
+<table><tbody id="t_pl"></tbody></table>
+<h2>금리가 바뀌면</h2>
+<div class="bars" id="sens"></div>
+<div class="acts">
+<button class="pri" id="save" type="button">분석 저장</button>
+<button id="copy" type="button">투자자용 요약 복사</button>
+<button id="reset" type="button">새 분석</button>
+</div>
+<div class="note" id="editing" style="margin-top:8px"></div>
+</div></div>
+</div>
+<details><summary>계산에 쓴 가정과 기준 (2026년 12월 확인)</summary>
+<ul class="as">
+<li>취득세(지방교육세, 농어촌특별세 포함): 주택은 6억 이하 1.1%, 6억~9억 구간 1.1~3.3%, 9억 초과 3.3% (85㎡ 초과는 +0.2%p). 조정지역 2주택과 비조정 3주택은 8% 중과(합계 8.4~9.0%), 조정지역 3주택 이상은 12% 중과(합계 12.4~13.4%)로 계산합니다.</li>
+<li>오피스텔, 생활형숙박시설, 상가, 지식산업센터는 4.6%로 계산합니다. 지식산업센터 최초 분양자 직접사용 감면, 생애최초 감면 등은 반영하지 않으니 해당되면 세율 칸을 직접 고쳐 주세요.</li>
+<li>상가, 업무용 오피스텔, 지식산업센터의 건물분 부가세는 일반과세자 등록 시 환급된다고 보고 분양가에 넣지 않습니다.</li>
+<li>유형별 기본 대출비율(아파트·도생 40%, 오피스텔 70%, 생숙·상가 60%, 지식산업센터 70%)은 상담 출발점일 뿐입니다. 실제 비율은 지역, 시세, 은행 감정에 따라 달라집니다.</li>
+<li>월 순수익은 이자만 뺀 금액입니다. 원리금균등을 고르면 원금 상환 후 실제 통장에 남는 금액을 따로 보여줍니다. 양도차익, 종합소득세, 임대소득세는 넣지 않았습니다.</li>
+</ul></details>
+</section>
+
+<section data-view="loan">
+<div class="grid">
+<div>
+<fieldset><legend>투자자 정보</legend>
+<div class="row">
+<label>투자자 (선택)<input id="c_name" placeholder="예: 김OO 고객"></label>
+<label>연소득 (만원)<input id="c_income" class="money" inputmode="numeric"><div class="hint" data-for="c_income"></div></label>
+<label>신용점수 (KCB/NICE)<input id="c_score" inputmode="numeric"><div class="hint" id="scorehint"></div></label>
+</div>
+<div class="row" style="margin-top:10px">
+<label>대출받을 금융권<select id="c_sector"><option value="40">은행 (DSR 40%)</option><option value="50">2금융권 (DSR 50%)</option></select></label>
+</div>
+</fieldset>
+
+<fieldset><legend>기존 대출</legend>
+<div id="debts"></div>
+<button class="sm" id="adddebt" type="button">+ 기존 대출 추가</button>
+<div class="hint" style="margin-top:8px">전세대출은 수도권·규제지역 1주택자에 한해 이자만 DSR에 넣습니다. 분양 중도금 집단대출은 DSR 계산에서 빠집니다.</div>
+</fieldset>
+
+<fieldset><legend>새로 받을 대출</legend>
+<div class="row">
+<label>담보 구분<select id="c_region"><option value="cap">주택 · 수도권/규제지역</option><option value="loc">주택 · 지방</option><option value="non">비주택 (오피스텔·상가·지산·생숙)</option></select></label>
+<label>금리 유형<select id="c_rtype"><option value="var">변동형</option><option value="mix">혼합형 (5년 고정)</option><option value="cyc">주기형 (5년 주기)</option><option value="fix">순수 고정형</option></select></label>
+</div>
+<div class="row" style="margin-top:10px">
+<label>대출 금리 (연 %)<input id="c_rate" inputmode="decimal"></label>
+<label>스트레스 가산금리 (%p)<input id="c_stress" inputmode="decimal"><div class="hint" id="stresshint"></div></label>
+<label>대출 기간 (년)<input id="c_years" inputmode="numeric"></label>
+</div>
+<div class="row" style="margin-top:10px">
+<label>담보가치 / 매입가 (만원)<input id="c_value" class="money" inputmode="numeric"><div class="hint" data-for="c_value"></div></label>
+<label>적용 LTV (%)<input id="c_ltv" inputmode="decimal"><div class="hint">규제지역 무주택 40%, 비규제 70% 기준</div></label>
+</div>
+<div class="acts"><button class="sm" id="pullprop" type="button">수익률 분석의 매입가·금리 가져오기</button></div>
+</fieldset>
+</div>
+
+<div class="res"><div class="panel">
+<div class="kpis">
+<div class="kpi hero"><b>추정 대출가능액</b><div class="big num" id="m_max">-</div><small id="m_bind"></small></div>
+<div class="kpi"><b>DSR 기준 한도</b><div class="big num" id="m_dsr">-</div><small id="m_dsr2"></small></div>
+<div class="kpi"><b>LTV 기준 한도</b><div class="big num" id="m_ltv">-</div><small id="m_ltv2"></small></div>
+<div class="kpi"><b>현재 DSR</b><div class="big num" id="m_cur">-</div><small>기존 대출만</small></div>
+<div class="kpi"><b>실행 후 DSR</b><div class="big num" id="m_after">-</div><small>실제 금리 기준</small></div>
+</div>
+<h2>DSR 계산</h2>
+<table><tbody id="t_dsr"></tbody></table>
+<div id="m_warn"></div>
+<div class="acts"><button class="pri" id="apply" type="button">이 금액을 수익률 분석 대출금에 적용</button></div>
+</div></div>
+</div>
+<details><summary>대출 계산 기준 (2026년 12월 확인)</summary>
+<ul class="as">
+<li>DSR 한도: 총대출 1억원 초과 시 은행 40%, 2금융권 50%. 연소득 대비 모든 대출의 연간 원리금 비율입니다.</li>
+<li>스트레스 DSR 3단계: 수도권·규제지역 주택담보대출은 가산금리 3.0%, 지방 주택담보대출은 0.75%(2026년 12월 31일까지 유예), 신용대출·기타대출은 1.5%. 혼합형·주기형은 고정기간에 따라 일부만 반영되고 순수 고정형은 가산이 없습니다. 이 금리는 한도 계산에만 쓰이고 실제 이자에는 붙지 않습니다.</li>
+<li>수도권·규제지역 주택담보대출은 시가 15억 이하 6억, 15억~25억 4억, 25억 초과 2억 상한을 적용합니다(2025년 10월 15일 대책).</li>
+<li>비주택담보대출(오피스텔, 상가, 지식산업센터, 생숙)은 DSR 계산 때 원금을 8년에 나눠 갚는다고 봅니다. 신용대출 일시상환은 5년 분할로 봅니다.</li>
+<li>신용점수는 금리와 승인 여부에 영향을 주지만 한도 공식에는 직접 들어가지 않습니다. 결과는 상담용 추정치이고 최종 한도는 금융회사 심사로 정해집니다.</li>
+<li>참고: <a href="https://braindetox.kr/posts/dsr_eligibility.html">DSR 규제비율과 스트레스 금리 정리</a>, <a href="https://www.moneynestlab.com/loan-limit/guide/stress-dsr">스트레스 DSR 3단계 정리</a></li>
+</ul></details>
+</section>
+
+<section data-view="saved">
+<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;justify-content:space-between;margin-bottom:14px">
+<label style="flex:1 1 260px">검색 (제목, 닉네임, 유형)<input id="q" placeholder="검색어"></label>
+<div class="acts" style="margin:0"><button class="sm" id="exp" type="button">백업 내보내기</button><button class="sm" id="imp" type="button">백업 가져오기</button><input type="file" id="impf" accept=".json,application/json" hidden></div>
+</div>
+<div class="note" id="store" style="margin-bottom:12px"></div>
+<div class="list" id="list"></div>
+</section>
+
+</div></main>
+
+<dialog id="dlg"><h2 style="margin-top:0" id="dlg_t"></h2><p id="dlg_m" class="note" style="font-size:15px"></p><div class="acts" id="dlg_b"></div></dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const TYPES=[
+ {k:'apt',n:'아파트',house:1,ltv:40},
+ {k:'urb',n:'도시형생활주택',house:1,ltv:40},
+ {k:'off',n:'오피스텔',house:0,ltv:70},
+ {k:'lod',n:'생활형숙박시설',house:0,ltv:60},
+ {k:'shop',n:'상가',house:0,ltv:60},
+ {k:'kic',n:'지식산업센터',house:0,ltv:70}];
+$('p_type').innerHTML=TYPES.map(t=>`<option value="${t.k}">${t.n}</option>`).join('');
+const DEF={title:'',p_type:'off',p_kind:'new',p_price:'30000',p_drate:'0',p_damt:'0',p_houses:'1',p_reg:'0',p_85:false,p_tax:'4.6',p_cost:'300',l_ratio:'70',l_amt:'21000',l_rate:'4.3',l_method:'int',l_years:'30',r_dep:'1000',r_rent:'110',r_vac:'5',r_mgmt:'5',r_hold:'60',
+ c_name:'',c_income:'7000',c_score:'850',c_sector:'40',c_region:'non',c_rtype:'var',c_rate:'4.3',c_stress:'1.5',c_years:'30',c_value:'30000',c_ltv:'70'};
+const PF=['title','p_type','p_kind','p_price','p_drate','p_damt','p_houses','p_reg','p_85','p_tax','p_cost','l_ratio','l_amt','l_rate','l_method','l_years','r_dep','r_rent','r_vac','r_mgmt','r_hold'];
+const CF=['c_name','c_income','c_score','c_sector','c_region','c_rtype','c_rate','c_stress','c_years','c_value','c_ltv'];
+const DK=[['mort','주택담보대출'],['cred_b','신용대출 (만기일시)'],['cred_a','신용대출 (분할상환)'],['jeon','전세대출 (이자만 반영)'],['non','비주택담보대출'],['etc','기타 분할상환 (카드론·할부 등)']];
+let debts=[{kind:'cred_b',bal:'3000',rate:'5.5',years:'1'}];
+let taxManual=false,stressManual=false,editId=null;
+
+const n=v=>{const x=parseFloat(String(v??'').replace(/,/g,''));return isFinite(x)?x:0};
+const v=id=>{const e=$(id);return e.type==='checkbox'?e.checked:e.value};
+const set=(id,val)=>{const e=$(id);if(e.type==='checkbox')e.checked=!!val;else e.value=val??''};
+const com=x=>Math.round(x).toLocaleString('ko-KR');
+const won=m=>{m=Math.round(m);const s=m<0?'-':'';m=Math.abs(m);const e=Math.floor(m/10000),r=m%10000;return s+(e?e+'억'+(r?' '+com(r)+'만':''):com(r)+'만')+'원'};
+const pct=(x,d=2)=>isFinite(x)?x.toFixed(d)+'%':'-';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pmt=(P,ra,yrs)=>{const i=ra/1200,k=yrs*12;if(!P||!k)return 0;return i?P*i/(1-Math.pow(1+i,-k)):P/k};
+const typ=()=>TYPES.find(t=>t.k===v('p_type'));
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),1800)}
+function ask(title,msg,btns){$('dlg_t').textContent=title;$('dlg_m').textContent=msg;const b=$('dlg_b');b.innerHTML='';btns.forEach(([l,cls,fn])=>{const x=document.createElement('button');x.textContent=l;x.className=cls||'';x.onclick=()=>{$('dlg').close();fn&&fn()};b.appendChild(x)});$('dlg').showModal()}
+
+/* ---------- 수익률 ---------- */
+function autoTax(){
+ const t=typ(),price=buyPrice();
+ if(!t.house)return 4.6;
+ const h=+v('p_houses'),reg=v('p_reg')==='1',big=v('p_85');let base;
+ if((h===2&&reg)||(h>=3&&!reg))base=8;else if(h>=3&&reg)base=12;else base=null;
+ if(base){const edu=0.4,farm=big?(base===12?1.0:0.6):0;return base+edu+farm}
+ const e=price/10000;let r=e<=6?1:e<=9?(e*2/3-3):3;r=Math.round(r*100)/100;
+ return r+r*0.1+(big?0.2:0);
+}
+function buyPrice(){return Math.max(0,n(v('p_price'))-(v('p_kind')==='disc'?n(v('p_damt')):0))}
+function calcY(){
+ const t=typ(),price=n(v('p_price')),disc=v('p_kind')==='disc'?n(v('p_damt')):0,buy=price-disc;
+ const tax=buy*n(v('p_tax'))/100,cost=n(v('p_cost')),loan=n(v('l_amt')),dep=n(v('r_dep'));
+ const rate=n(v('l_rate')),yrs=n(v('l_years')),rent=n(v('r_rent')),vac=n(v('r_vac'))/100;
+ const inv=buy+tax+cost-loan-dep;
+ const rentY=rent*12*(1-vac),costY=n(v('r_mgmt'))*12+n(v('r_hold'));
+ const yieldAt=r=>{const iY=loan*r/100,net=rentY-iY-costY;return{iY,net,y:inv>0?net/inv*100:NaN}};
+ const base=yieldAt(rate);
+ const pay=v('l_method')==='amort'?pmt(loan,rate,yrs):loan*rate/1200;
+ const cash=(rentY-costY)/12-pay;
+ const gross=buy-dep>0?rent*12/(buy-dep)*100:NaN;
+ const capInv=buy+tax+cost-dep,cap=capInv>0?(rentY-costY)/capInv*100:NaN;
+ let before=null;
+ if(disc>0){const inv0=price+price*n(v('p_tax'))/100+cost-loan-dep,net0=base.net;before={inv:inv0,y:inv0>0?net0/inv0*100:NaN}}
+ return{t,price,disc,buy,tax,cost,loan,dep,inv,rentY,costY,rate,iY:base.iY,net:base.net,y:base.y,pay,cash,gross,cap,before,yieldAt,vac};
+}
+function renderY(){
+ const k=v('p_kind')==='disc';document.querySelectorAll('.dz').forEach(e=>e.style.display=k?'':'none');
+ const t=typ();document.querySelectorAll('.hz').forEach(e=>e.style.display=t.house?'':'none');
+ if(!taxManual)set('p_tax',+autoTax().toFixed(2));
+ $('taxhint').textContent=taxManual?'직접 입력한 세율':(t.house?'주택 기준 자동 계산':'비주택 4.6% (감면 시 직접 수정)');
+ const r=calcY();
+ $('buyhint').textContent=`실제 매입가 ${won(r.buy)}`+(r.disc?` (분양가 대비 ${won(r.disc)} 할인)`:'');
+ const yc=isFinite(r.y)?(r.y>=0?'':'neg'):'';
+ $('k_yield').textContent=r.inv<=0?'투자금 0 이하':pct(r.y);$('k_yield').className='big num '+yc;
+ $('k_yield2').textContent=`연 순수익 ${won(r.net)} ÷ 실투자금 ${won(r.inv)}`;
+ $('k_inv').textContent=won(r.inv);$('k_inv2').textContent=`매입가의 ${pct(r.inv/r.buy*100,1)}`;
+ $('k_mon').textContent=won(r.net/12);$('k_mon').className='big num '+(r.net<0?'neg':'pos');
+ $('k_mon2').textContent=v('l_method')==='amort'?`원금 상환 후 실수령 ${won(r.cash)}/월`:'이자 납부 후 기준';
+ $('k_gross').textContent=pct(r.gross);$('k_cap').textContent=pct(r.cap);
+ $('discbox').innerHTML=r.before?`<div class="warn">미분양 할인 효과: <b>${esc(won(r.disc))}</b> 할인으로 실투자금이 ${esc(won(r.before.inv))}에서 ${esc(won(r.inv))}로 줄고, 수익률이 ${esc(pct(r.before.y))}에서 <b>${esc(pct(r.y))}</b>로 올라갑니다.</div>`:'';
+ const row=(a,b,c='')=>`<tr class="${c}"><td>${a}</td><td class="n">${b}</td></tr>`;
+ $('t_inv').innerHTML=row('분양가',won(r.price))+(r.disc?row('미분양 할인','− '+won(r.disc)):'')+row(`취득세 (${n(v('p_tax'))}%)`,'+ '+won(r.tax))+row('기타 취득비용','+ '+won(r.cost))+row('대출','− '+won(r.loan))+row('보증금','− '+won(r.dep))+row('실투자금',won(r.inv),'tot');
+ $('t_pl').innerHTML=row(`월세 수입 (공실 ${pct(r.vac*100,0)} 반영)`,won(r.rentY))+row(`대출 이자 (연 ${r.rate}%)`,'− '+won(r.iY))+row('관리·보유 비용','− '+won(r.costY))+row('연 순수익',won(r.net),'tot');
+ const rs=[-1,-0.5,0,0.5,1].map(d=>Math.max(0,r.rate+d)),ys=rs.map(x=>r.yieldAt(x).y),mx=Math.max(...ys.map(y=>Math.abs(y)||0),1);
+ $('sens').innerHTML=rs.map((x,i)=>`<div class="bar ${i===2?'cur':''}"><span>금리 ${x.toFixed(1)}%</span><span><i style="width:${Math.max(1,Math.abs(ys[i]||0)/mx*100)}%;${ys[i]<0?'background:var(--neg)':''}"></i></span><span>${pct(ys[i],1)}</span></div>`).join('');
+ document.querySelectorAll('.hint[data-for]').forEach(h=>{const x=n(v(h.dataset.for));h.textContent=x?won(x):''});
+ $('editing').textContent=editId?'불러온 분석을 수정 중입니다. 저장하면 덮어쓸지 새로 저장할지 고를 수 있습니다.':'';
+}
+function syncLoan(from){const buy=buyPrice();if(from==='ratio')set('l_amt',com(buy*n(v('l_ratio'))/100));else if(from==='amt'&&buy)set('l_ratio',+(n(v('l_amt'))/buy*100).toFixed(1))}
+function syncDisc(from){const p=n(v('p_price'));if(from==='rate')set('p_damt',com(p*n(v('p_drate'))/100));else if(from==='amt'&&p)set('p_drate',+(n(v('p_damt'))/p*100).toFixed(2))}
+
+/* ---------- 대출 ---------- */
+const STRESS={cap:{var:3.0,mix:2.4,cyc:1.2,fix:0},loc:{var:0.75,mix:0.45,cyc:0.225,fix:0},non:{var:1.5,mix:1.2,cyc:0.6,fix:0}};
+function debtDS(d){const b=n(d.bal),r=n(d.rate)/100,y=Math.max(1,n(d.years));
+ switch(d.kind){case'cred_b':return b/5+b*r;case'jeon':return b*r;case'non':return b/8+b*r;default:return pmt(b,r*100,y)*12}}
+function renderDebts(){
+ $('debts').innerHTML=debts.map((d,i)=>`<div class="debt" data-i="${i}">
+ <label>종류<select data-k="kind">${DK.map(([k,t])=>`<option value="${k}" ${k===d.kind?'selected':''}>${t}</option>`).join('')}</select></label>
+ <label>잔액 (만원)<input data-k="bal" inputmode="numeric" value="${esc(d.bal)}"></label>
+ <label>금리 (%)<input data-k="rate" inputmode="decimal" value="${esc(d.rate)}"></label>
+ <label>남은 기간 (년)<input data-k="years" inputmode="numeric" value="${esc(d.years)}"></label>
+ <button type="button" data-del="${i}" aria-label="삭제">✕</button></div>`).join('')||'<div class="hint" style="margin-bottom:8px">기존 대출 없음</div>';
+}
+function scoreText(s){if(!s)return'';if(s>=900)return'우수: 1금융권 우대금리 기대';if(s>=800)return'양호: 1금융권 일반 심사 가능';if(s>=700)return'보통: 금리 가산 또는 한도 축소 가능';if(s>=600)return'주의: 1금융권 승인이 어려울 수 있어 2금융권 검토';return'낮음: 담보대출 위주로 검토 필요'}
+function calcL(){
+ const inc=n(v('c_income')),lim=n(v('c_sector'))/100,reg=v('c_region');
+ const exDS=debts.reduce((s,d)=>s+debtDS(d),0),exBal=debts.reduce((s,d)=>s+n(d.bal),0);
+ const rate=n(v('c_rate')),st=n(v('c_stress')),yrs=Math.max(1,n(v('c_years'))),rs=rate+st;
+ const avail=Math.max(0,inc*lim-exDS);
+ let unitDS;if(reg==='non')unitDS=1/8+rs/100;else unitDS=pmt(1,rs,yrs)*12;
+ const dsrMax=unitDS>0?avail/unitDS:0;
+ const val=n(v('c_value'));let ltvMax=val*n(v('c_ltv'))/100,cap=null;
+ if(reg==='cap'){cap=val<=150000?60000:val<=250000?40000:20000;ltvMax=Math.min(ltvMax,cap)}
+ const max=Math.max(0,Math.min(dsrMax,ltvMax));
+ const realUnit=reg==='non'?1/8+rate/100:pmt(1,rate,yrs)*12;
+ const after=inc?(exDS+max*realUnit)/inc*100:NaN;
+ return{inc,lim,exDS,exBal,avail,dsrMax,ltvMax,cap,max,cur:inc?exDS/inc*100:NaN,after,rs,unitDS,reg,low:exBal+max<=10000};
+}
+function renderL(){
+ if(!stressManual)set('c_stress',STRESS[v('c_region')][v('c_rtype')]);
+ $('stresshint').textContent=stressManual?'직접 입력':'한도 계산에만 쓰는 가산금리 (자동)';
+ $('scorehint').textContent=scoreText(n(v('c_score')));
+ const r=calcL();
+ $('m_max').textContent=won(r.max);
+ $('m_bind').textContent=r.max===0?'추가 대출 여력이 없습니다':(r.dsrMax<r.ltvMax?'DSR 한도가 먼저 걸립니다':'LTV(담보) 한도가 먼저 걸립니다');
+ $('m_dsr').textContent=won(r.dsrMax);$('m_dsr2').textContent=`심사금리 ${r.rs.toFixed(2)}% 기준`;
+ $('m_ltv').textContent=won(r.ltvMax);$('m_ltv2').textContent=r.cap?`수도권 주담대 상한 ${won(r.cap)} 적용`:`담보가치 × ${n(v('c_ltv'))}%`;
+ $('m_cur').textContent=pct(r.cur,1);$('m_after').textContent=pct(r.after,1);
+ $('m_after').className='big num '+(r.after>r.lim*100?'neg':'');
+ const row=(a,b,c='')=>`<tr class="${c}"><td>${a}</td><td class="n">${b}</td></tr>`;
+ $('t_dsr').innerHTML=row('연소득',won(r.inc))+row(`DSR 한도 (${r.lim*100}%)`,won(r.inc*r.lim))+row(`기존 대출 연 원리금 (${debts.length}건)`,'− '+won(r.exDS))+row('새 대출에 쓸 수 있는 연 원리금',won(r.avail),'tot');
+ let w='';
+ if(r.low)w+='<div class="warn">기존 대출과 새 대출 합계가 1억원 이하라 DSR 규제는 적용되지 않을 수 있습니다. 이 경우 LTV와 은행 자체 기준이 한도를 정합니다.</div>';
+ if(n(v('c_score'))&&n(v('c_score'))<700)w+='<div class="warn">신용점수가 낮아 실제 금리가 입력값보다 높거나 승인이 거절될 수 있습니다.</div>';
+ if(r.reg==='non')w+='<div class="warn">비주택담보대출은 원금을 8년에 나눠 갚는 것으로 DSR을 계산해 주택보다 한도가 작게 나옵니다.</div>';
+ $('m_warn').innerHTML=w;
+}
+
+/* ---------- 상태 ---------- */
+function getState(){const o={};PF.concat(CF).forEach(k=>o[k]=v(k));o.nick=v('nick');o.debts=debts.map(d=>({...d}));o.taxManual=taxManual;o.stressManual=stressManual;return o}
+function putState(s){[...PF,...CF].forEach(k=>set(k,s[k]??DEF[k]));if(s.nick!=null)set('nick',s.nick);debts=(s.debts||[]).map(d=>({...d}));taxManual=!!s.taxManual;stressManual=!!s.stressManual;renderDebts();renderAll()}
+function renderAll(){renderY();renderL();try{localStorage.setItem('rey_draft',JSON.stringify({s:getState(),editId}))}catch(e){}}
+
+/* ---------- 저장소 ---------- */
+const LKEY='rey_saved_v1';let saved=[],store={kind:'local'};
+const local={async list(){try{return JSON.parse(localStorage.getItem(LKEY)||'[]')}catch(e){return[]}},
+ async put(o){const a=await local.list();const i=a.findIndex(x=>x.id===o.id);if(i>=0)a[i]=o;else a.push(o);localStorage.setItem(LKEY,JSON.stringify(a))},
+ async del(id){localStorage.setItem(LKEY,JSON.stringify((await local.list()).filter(x=>x.id!==id)))}};
+async function refresh(){try{saved=await store.list()}catch(e){toast('목록을 불러오지 못했습니다')}saved.sort((a,b)=>(b.savedAt||'').localeCompare(a.savedAt||''));renderList()}
+function fmtDate(s){const d=new Date(s);if(isNaN(d))return'-';const p=x=>String(x).padStart(2,'0');return`${d.getFullYear()}.${p(d.getMonth()+1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`}
+function renderList(){
+ $('cnt').textContent=saved.length?`(${saved.length})`:'';
+ $('store').textContent='이 기기(브라우저)에만 저장됩니다. 기기를 바꾸거나 브라우저 데이터를 지우기 전에 백업해 두세요.';
+ const q=v('q').trim().toLowerCase();
+ const a=saved.filter(x=>!q||[x.title,x.nick,x.typeName,x.s?.c_name].join(' ').toLowerCase().includes(q));
+ $('list').innerHTML=a.length?a.map(x=>`<div class="item"><div>
+ <h3>${esc(x.title||'제목 없음')}</h3>
+ <div class="meta"><span class="tag">${esc(x.typeName)}</span><span class="tag">${x.s?.p_kind==='disc'?'미분양 할인':'신규 분양'}</span> ${esc(x.nick||'닉네임 없음')} · 저장 ${esc(fmtDate(x.savedAt))}${x.createdAt&&x.createdAt!==x.savedAt?' · 처음 저장 '+esc(fmtDate(x.createdAt)):''}</div>
+ <div class="stats"><span>수익률 <b>${esc(pct(x.sum?.y))}</b></span><span>실투자금 <b>${esc(won(x.sum?.inv||0))}</b></span><span>월 순수익 <b>${esc(won(x.sum?.mon||0))}</b></span><span>매입가 <b>${esc(won(x.sum?.buy||0))}</b></span></div>
+ </div><div class="acts" style="margin:0"><button class="sm pri" data-load="${esc(x.id)}">불러오기</button><button class="sm del" data-rm="${esc(x.id)}">삭제</button></div></div>`).join('')
+ :`<div class="note" style="padding:24px 0">${saved.length?'검색 결과가 없습니다.':'아직 저장된 분석이 없습니다. 수익률 분석 화면에서 "분석 저장"을 눌러 보세요.'}</div>`;
+}
+async function doSave(asNew){
+ const s=getState(),r=calcY(),now=new Date().toISOString(),old=!asNew&&editId?saved.find(x=>x.id===editId):null;
+ const o={id:old?old.id:'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:s.title||'제목 없음',nick:s.nick,typeName:r.t.n,savedAt:now,createdAt:old?.createdAt||now,s,sum:{y:isFinite(r.y)?r.y:null,inv:r.inv,mon:r.net/12,buy:r.buy}};
+ try{await store.put(o);editId=o.id;try{localStorage.setItem('rey_nick',s.nick)}catch(e){}toast(old?'덮어써서 저장했습니다':'저장했습니다');await refresh();renderAll()}catch(e){toast('저장에 실패했습니다')}
+}
+$('save').onclick=()=>{
+ if(!v('title').trim()){$('title').focus();toast('분석 제목을 입력해 주세요');return}
+ if(editId&&saved.some(x=>x.id===editId))ask('저장 방식','불러온 분석을 수정한 내용입니다. 기존 기록을 덮어쓸까요, 새 기록으로 저장할까요?',[['덮어쓰기','pri',()=>doSave(false)],['새로 저장','',()=>doSave(true)],['취소','']]);
+ else doSave(true);
+};
+$('list').onclick=e=>{
+ const l=e.target.closest('[data-load]'),d=e.target.closest('[data-rm]');
+ if(l){const x=saved.find(y=>y.id===l.dataset.load);if(x){editId=x.id;putState(x.s);location.hash='yield';toast('불러왔습니다')}}
+ if(d){const x=saved.find(y=>y.id===d.dataset.rm);if(x)ask('분석 삭제',`"${x.title}" 기록을 삭제할까요? 되돌릴 수 없습니다.`,[['삭제','del',async()=>{try{await store.del(x.id);if(editId===x.id)editId=null;toast('삭제했습니다');refresh()}catch(e){toast('삭제에 실패했습니다')}}],['취소','']])}
+};
+$('q').oninput=renderList;
+$('reset').onclick=()=>ask('새 분석','입력값을 기본값으로 돌릴까요? 저장하지 않은 내용은 사라집니다.',[['새로 시작','pri',()=>{editId=null;const nk=v('nick');putState({...DEF,debts:[{kind:'cred_b',bal:'3000',rate:'5.5',years:'1'}]});set('nick',nk);renderAll()}],['취소','']]);
+$('copy').onclick=async()=>{
+ const r=calcY();const t=[`[${v('title')||'투자 분석'}] ${r.t.n} · ${v('p_kind')==='disc'?'미분양 할인':'신규 분양'}`,
+ `분양가 ${won(r.price)}${r.disc?` → 할인 후 ${won(r.buy)} (${won(r.disc)} 할인)`:''}`,
+ `대출 ${won(r.loan)} (연 ${r.rate}%) / 보증금 ${won(r.dep)} / 월세 ${won(n(v('r_rent')))}`,
+ `실투자금 ${won(r.inv)}`,`월 순수익 ${won(r.net/12)} (이자·관리비 차감)`,`연 투자수익률 ${pct(r.y)}`,
+ r.before?`할인 전 수익률 ${pct(r.before.y)} → 할인 후 ${pct(r.y)}`:'',
+ `* 취득세 ${n(v('p_tax'))}% 반영, 양도·임대소득세 제외. 실제 대출조건은 금융사 심사에 따라 달라질 수 있습니다.`,
+ v('nick')?`담당: ${v('nick')}`:''].filter(Boolean).join('\n');
+ try{await navigator.clipboard.writeText(t);toast('요약을 복사했습니다')}catch(e){ask('요약 복사','자동 복사가 막혀 있습니다. 아래 내용을 직접 복사해 주세요.\n\n'+t,[['닫기','pri']])}
+};
+
+/* ---------- 이벤트 ---------- */
+document.querySelector('[data-view="yield"]').addEventListener('input',e=>{
+ const id=e.target.id;
+ if(id==='p_tax')taxManual=true;
+ if(id==='l_ratio')syncLoan('ratio');if(id==='l_amt')syncLoan('amt');
+ if(id==='p_drate')syncDisc('rate');if(id==='p_damt')syncDisc('amt');
+ if(['p_price','p_damt','p_drate'].includes(id))syncLoan('ratio');
+ if(id==='nick'){try{localStorage.setItem('rey_nick',v('nick'))}catch(_){}}
+ renderAll();
+});
+document.querySelector('[data-view="yield"]').addEventListener('change',e=>{
+ const id=e.target.id;
+ if(id==='p_type'){set('l_ratio',typ().ltv);syncLoan('ratio');set('c_region',typ().house?(v('c_region')==='non'?'cap':v('c_region')):'non');stressManual=false}
+ if(id==='p_kind'){if(v('p_kind')==='new'){set('p_drate',0);set('p_damt',0)}syncLoan('ratio')}
+ renderAll();
+});
+$('taxauto').onclick=()=>{taxManual=false;renderAll()};
+document.querySelector('[data-view="loan"]').addEventListener('input',e=>{
+ const t=e.target;
+ if(t.id==='c_stress')stressManual=true;
+ if(t.id==='c_region'||t.id==='c_rtype')stressManual=false;
+ const row=t.closest('.debt');if(row&&t.dataset.k)debts[row.dataset.i][t.dataset.k]=t.value;
+ if(t.id==='c_region'){set('c_ltv',t.value==='non'?70:t.value==='cap'?40:70)}
+ renderAll();
+});
+$('debts').onclick=e=>{const b=e.target.closest('[data-del]');if(b){debts.splice(+b.dataset.del,1);renderDebts();renderAll()}};
+$('adddebt').onclick=()=>{debts.push({kind:'mort',bal:'',rate:'',years:''});renderDebts();renderAll();$('debts').lastElementChild.querySelector('[data-k=bal]').focus()};
+$('pullprop').onclick=()=>{set('c_value',com(buyPrice()));set('c_rate',v('l_rate'));set('c_years',v('l_years'));const t=typ();if(!t.house)set('c_region','non');stressManual=false;renderAll();toast('매입가와 금리를 가져왔습니다')};
+$('apply').onclick=()=>{const r=calcL();set('l_amt',com(r.max));syncLoan('amt');location.hash='yield';renderAll();toast('대출금액에 적용했습니다')};
+document.addEventListener('blur',e=>{if(e.target.classList?.contains('money')||(e.target.dataset?.k==='bal')){const x=n(e.target.value);if(e.target.value!=='')e.target.value=com(x)}},true);
+
+function route(){const h=(location.hash||'#yield').slice(1);const ok=['yield','loan','saved'].includes(h)?h:'yield';
+ document.querySelectorAll('section[data-view]').forEach(s=>s.classList.toggle('on',s.dataset.view===ok));
+ document.querySelectorAll('#nav a').forEach(a=>a.getAttribute('href')==='#'+ok?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));}
+addEventListener('hashchange',route);route();
+
+/* ---------- 시작 ---------- */
+let start=null;try{start=JSON.parse(localStorage.getItem('rey_draft')||'null')}catch(e){}
+if(start&&start.s){editId=start.editId||null;putState(start.s)}else{putState({...DEF,debts})}
+try{const nk=localStorage.getItem('rey_nick');if(nk&&!v('nick'))set('nick',nk)}catch(e){}
+store=local;refresh();
+/* 백업 내보내기·가져오기 */
+const backupText=()=>JSON.stringify({app:'bunyang-yield-calc',v:1,exportedAt:new Date().toISOString(),items:saved},null,1);
+$('exp').onclick=async()=>{
+ if(!saved.length){toast('저장된 분석이 없습니다');return}
+ const name='수익률분석_백업_'+fmtDate(new Date().toISOString()).replace(/[ .:]/g,'')+'.json',txt=backupText();
+ const file=new File([txt],name,{type:'application/json'});
+ try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});return}}catch(e){if(e.name==='AbortError')return}
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast('백업 파일을 내려받았습니다')}
+ catch(e){try{await navigator.clipboard.writeText(txt);toast('백업 내용을 복사했습니다')}catch(_){toast('내보내기에 실패했습니다')}}
+};
+$('imp').onclick=()=>$('impf').click();
+$('impf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{const d=JSON.parse(await f.text());const items=Array.isArray(d)?d:d.items;if(!Array.isArray(items))throw 0;
+  let c=0;for(const o of items){if(o&&o.id&&o.s){await store.put(o);c++}}
+  await refresh();toast(c+'건을 가져왔습니다 (같은 기록은 덮어씀)')}catch(_){toast('올바른 백업 파일이 아닙니다')}};
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!window.Capacitor){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+}
+</script>
+</body>
+</html>

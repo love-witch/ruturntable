@@ -1,0 +1,46 @@
+name: 안드로이드 앱 빌드 (APK)
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+      - name: 패키지 설치
+        run: npm install --no-audit --no-fund
+      - name: 안드로이드 프로젝트 만들기
+        run: |
+          mkdir -p www && cp -r index.html manifest.webmanifest sw.js icons www/
+          npx cap add android
+          npx capacitor-assets generate --android || echo "아이콘 생성 건너뜀"
+          npx cap sync android
+      - name: APK 빌드
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../bunyang-calc.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bunyang-calc-apk
+          path: bunyang-calc.apk
+      - name: 최신 APK를 릴리스에 올리기
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: 최신 안드로이드 앱
+          body: 휴대폰에서 bunyang-calc.apk를 받아 설치하세요. (테스트용 서명 APK)
+          files: bunyang-calc.apk
+          make_latest: true
